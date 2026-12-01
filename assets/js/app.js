@@ -24,6 +24,7 @@
     '#/encode': { page: () => global.EncodeTool, nav: '#/encode' },
     '#/regex': { page: () => global.RegexTool,   nav: '#/regex' },
     '#/watermark': { page: () => global.WatermarkTool, nav: '#/watermark' },
+    '#/image-base64': { page: () => global.ImageBase64Tool, nav: '#/image-base64' },
     '#/audio': { page: () => global.AudioTool,  nav: '#/audio' },
     '#/about': { page: () => global.AboutPage,   nav: '#/about' }
   };

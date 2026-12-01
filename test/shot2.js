@@ -198,6 +198,23 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   });
   await shot('14-password', '#/password');
   await shot('15-color', '#/color');
+  await shot('16-image-base64', '#/image-base64', {
+    files: { selector: '#b64-file', paths: [path.join(O, 'browser-input.png')] },
+    script: `(() => {
+      [...document.querySelectorAll('button')].find(b=>b.textContent==='转换为 Base64').click();
+      return true;
+    })()`,
+    wait: 1500
+  });
+  await shot('17-image-base64-decode', '#/image-base64', {
+    script: `(() => {
+      [...document.querySelectorAll('#b64-tabs .tab')].find(t=>t.textContent.includes('Base64 → 图片')).click();
+      const btn = [...document.querySelectorAll('button')].find(b=>b.textContent==='载入示例');
+      btn.click();
+      [...document.querySelectorAll('button')].find(b=>b.textContent==='解码为图片').click();
+      return true;
+    })()`
+  });
 
   console.log('\nJS 异常:', errors.length ? errors.join(' | ') : '无');
   ws.close();

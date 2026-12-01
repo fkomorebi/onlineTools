@@ -13,14 +13,14 @@
 首页不只是把工具堆成一列，而是提供三种找工具的方式：
 
 - **搜索框**：输入关键字即时过滤，支持工具名、描述、关键词与分类名（命中后自动切回「全部」，保证搜索覆盖所有工具）
-- **分类筛选**：14 个工具按 **文本与数据 / 图片处理 / 音视频 / 开发调试 / 设计与安全** 五类分组，每个分类按钮带工具数量
+- **分类筛选**：15 个工具按 **文本与数据 / 图片处理 / 音视频 / 开发调试 / 设计与安全** 五类分组，每个分类按钮带工具数量
 - **常用入口**：顶部一行快捷 chip，直达高频工具（JSON、图片压缩、格式转换、时间格式化、文本对比、正则）
 
 工具清单集中在 `assets/js/tools.js` 一处维护，首页分组、搜索和命令面板共用同一份数据，不会出现"首页有但命令面板搜不到"的情况。
 
 ## 🧭 顶部导航
 
-导航栏不再平铺 15 个入口，只保留 4 个高频工具（JSON 格式化、图片压缩、时间格式化、正则测试）和「关于」，其余工具收进 **「更多」下拉菜单**，按分类分组展示：
+导航栏不再平铺 16 个入口，只保留 4 个高频工具（JSON 格式化、图片压缩、时间格式化、正则测试）和「关于」，其余工具收进 **「更多」下拉菜单**，按分类分组展示：
 
 - 菜单内容在页面加载时构建一次，切换只是显隐，不会重复渲染
 - 点击外部 / `Esc` 关闭，菜单内支持 `↑` `↓` 移动焦点、`Enter` 打开
@@ -44,6 +44,7 @@
 | 🔣 [编码转换](index.html#/encode) | Base64 / Base64 URL-safe / URL 百分号 / 十六进制 / HTML 实体互转，输入自动识别编码类型 |
 | 🎯 [正则测试台](index.html#/regex) | 实时匹配高亮，捕获组列表，10 个常用模板，表达式逐段拆解，生成示例文本 |
 | 🧽 [图片去水印](index.html#/watermark) | 框选水印区域后自动补片重建（多分辨率 patch match），可自动检测候选区域 |
+| 🔡 [图片 ⇄ Base64](index.html#/image-base64) | 图片转 Base64 / Data URL / CSS / HTML 片段，或把 Base64 还原成图片，类型自动识别 |
 | 🎵 [音频格式转换](index.html#/audio) | MP3 / WAV / OGG / FLAC / AAC 互转，可重采样、改单双声道；WAV / FLAC 由自研编码器写出，MP3 / AAC 由按需加载的 ffmpeg.wasm 引擎完成 |
 
 ### JSON 格式化
@@ -187,6 +188,23 @@
 
 > 所有像素运算都在 `Canvas` 里完成，图片不会上传到任何服务器。
 
+### 图片 ⇄ Base64
+
+把图片转成可以直接贴进代码里的字符串，或者把字符串还原成图片。
+
+- **图片 → Base64**：批量拖入图片，输出形式可选
+  - 完整 Data URL：`data:image/png;base64,....`（可直接用于 `src`）
+  - 纯 Base64：不含前缀的裸字符串
+  - CSS 片段：`background-image: url("data:...")` 
+  - HTML 片段：`<img src="data:..." alt="...">`
+- **Base64 → 图片**：粘贴字符串即可还原成图片并预览
+  - 同时接受完整 Data URL 和纯 Base64，换行与空格自动忽略
+  - 兼容 URL-safe 变体（`-` / `_`），缺省 padding 也能补齐
+  - 文件类型按**文件头魔数**识别（PNG / JPEG / GIF / WebP / BMP / AVIF / TIFF / ICO / SVG），不依赖字符串里的 MIME 声明
+- 结果可一键复制，或导出成 `.txt` / 图片文件
+
+> 全部在本机完成，图片不会上传。
+
 ### 音频格式转换
 
 把 MP3 / WAV / OGG / FLAC 等音频互相转换，顺带调整采样率与声道数。
@@ -288,12 +306,12 @@ npm test           # 全部测试
 
 | 命令 | 说明 |
 |------|------|
-| `npm run test:dom` | 465 项 DOM 集成测试 —— 在 jsdom 中加载真实页面并驱动真实代码 |
+| `npm run test:dom` | 499 项 DOM 集成测试 —— 在 jsdom 中加载真实页面并驱动真实代码 |
 | `npm run test:encode` | 18 项真实编解码测试 —— 用 sharp 生成/校验真实 PNG/WebP/JPEG 字节 |
 | `npm run test:gif` | 47 项 GIF 编码测试 —— 用 sharp（libgif）校验自研 GIF89a 编码器输出的真实字节 |
 | `npm run test:audio` | 55 项音频核心字节级测试 —— 自研 WAV / FLAC 编码器输出真实字节校验 |
-| `npm run test:mcp` | 41 项 MCP 协议测试 —— 真实 Client↔Server 握手后逐个调用 23 个工具 |
-| `npm run test:browser` | 54 项真实浏览器测试 —— 需要先启动无头 Edge（见下） |
+| `npm run test:mcp` | 51 项 MCP 协议测试 —— 真实 Client↔Server 握手后逐个调用 25 个工具 |
+| `npm run test:browser` | 71 项真实浏览器测试 —— 需要先启动无头 Edge（见下） |
 | `npm run test:actions` | 校验 workflow 用到的 GitHub Action 均不依赖 Node.js 20，并检查 build/deploy 是否拆成了两个 job |
 | `npm run shots` | 截图各页面到 `test/shots/` |
 
@@ -314,7 +332,7 @@ npm run test:browser
 
 ## 🤖 MCP 服务器（让 AI 直接调用）
 
-本站同时是一个 **MCP（Model Context Protocol）服务器** —— 23 个工具可以直接被 AI 调用，
+本站同时是一个 **MCP（Model Context Protocol）服务器** —— 25 个工具可以直接被 AI 调用，
 不用 AI 自己再写一遍 Base64 编码、CSV 解析、GIF 编码、时区换算。
 
 **核心逻辑零复制**：MCP 服务器直接加载网站自己的 `assets/js/*-core.js`，
@@ -350,6 +368,7 @@ npm run mcp        # 启动 stdio 服务器
 | `color_convert` / `color_contrast` / `color_palette` | 颜色互转、WCAG 对比度、配色方案 |
 | `password_generate` / `password_check` | 密码生成与弱口令检测 |
 | `image_convert` / `image_compress` / `image_gif` / `image_watermark` | 图片转换、压缩、GIF 合成、去水印 |
+| `image_to_base64` / `base64_to_image` | 图片 ⇄ Base64 / Data URL 互转 |
 
 不接客户端也能直接试：
 
@@ -377,6 +396,8 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
 │       ├── json.js               JSON 格式化工具
 │       ├── image-core.js         图片处理核心（Canvas 编码 / 目标体积二分）
 │       ├── image.js              图片压缩工具
+│       ├── image-base64-core.js  图片 ⇄ Base64 核心（魔数嗅探 / Base64 编解码 / Data URL）
+│       ├── image-base64.js       图片 ⇄ Base64 工具
 │       ├── convert.js            格式转换工具
 │       ├── gif-core.js           GIF89a 编码核心（量化 / LZW / 帧间差分）
 │       ├── gif.js                GIF 制作工具
@@ -408,7 +429,7 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
 ├── mcp/                         MCP 服务器（让 AI 直接调用本站工具）
 │   ├── server.js                MCP 服务器入口（stdio 传输 + 工具调度）
 │   ├── core-loader.js           把浏览器的 *-core.js 加载进 Node（零复制核心逻辑）
-│   ├── tools-registry.js        23 个工具的声明式定义（名称 / 说明 / JSON Schema）
+│   ├── tools-registry.js        25 个工具的声明式定义（名称 / 说明 / JSON Schema）
 │   ├── tools-text.js            文本与数据类工具实现
 │   ├── tools-image.js           图片类工具实现（sharp + GifCore）
 │   ├── inspect.js               命令行速查 / 调试台
@@ -426,6 +447,7 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
     ├── browser-convert.js        浏览器格式转换验证
     ├── browser-gif.js            浏览器 GIF 制作验证
     ├── browser-watermark.js      浏览器图片去水印验证（真实像素比对）
+    ├── browser-base64.js         浏览器图片 ⇄ Base64 验证（往返字节比对）
     ├── check-workflow.ps1        校验 Actions 版本（Node 24）
     └── shot2.js                  截图脚本
     └── shot-home.js              首页导航截图脚本（分类 / 搜索 / 移动端）
@@ -440,6 +462,7 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
 - 文本差异对比在浏览器内计算 LCS，密码由 `crypto.getRandomValues` 本地生成，颜色转换为纯计算 —— 都不上传任何数据。
 - URL 解析、CSV ⇄ JSON、编码转换、正则测试台全部是纯字符串处理，数据不出浏览器。
 - 去水印的图片由 `FileReader` 读入 `Canvas`，像素运算在本地完成，导出后才产生文件。
+- 图片 ⇄ Base64 用 `FileReader` 读取原始字节，在内存里做 Base64 编解码，不经过任何网络请求。
 - 音频由浏览器的 Web Audio API 在本地解码，WAV / FLAC 由自研编码器写出，OGG / WebM 借助 `MediaRecorder` 重编码，MP3 / AAC 由浏览器内的 `ffmpeg.wasm` 引擎编码 —— 音频不上传。
 - 无后端、无数据库、无分析事件、不写 `cookie` 或 `localStorage`。
 - 唯一的网络请求是加载页面本身的静态文件。

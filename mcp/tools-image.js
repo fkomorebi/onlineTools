@@ -324,9 +324,98 @@ async function imageWatermark(input) {
   }
 }
 
+/* ---------------------------------------------------------- */
+/*  图片 → Base64                                             */
+/* ---------------------------------------------------------- */
+
+async function imageToBase64(input) {
+  try {
+    const Core = core('ImageBase64Core');
+    if (!Core) return fail('图片 ⇄ Base64 核心模块不可用');
+
+    const file = resolvePath(input.path);
+    if (!fs.existsSync(file)) return fail('文件不存在：' + file);
+
+    const bytes = new Uint8Array(fs.readFileSync(file));
+    const res = Core.encodeImage(bytes);
+    if (!res.ok) return fail(res.error);
+
+    const format = String(input.format || 'dataurl').toLowerCase();
+    let text;
+    if (format === 'base64') text = res.base64;
+    else if (format === 'css') text = 'background-image: url("' + res.dataUrl + '");';
+    else if (format === 'html') text = '<img src="' + res.dataUrl + '" alt="' + path.basename(file) + '">';
+    else text = res.dataUrl;
+
+    const result = {
+      ok: true,
+      inputPath: file,
+      mime: res.mime,
+      format: Core.labelOf(res.mime),
+      bytes: res.size,
+      base64Length: res.base64.length,
+      dataUrl: res.dataUrl,
+      text: text
+    };
+
+    // 需要落盘时写出 .txt
+    if (input.outputPath) {
+      const outFile = resolvePath(input.outputPath);
+      fs.mkdirSync(path.dirname(outFile), { recursive: true });
+      fs.writeFileSync(outFile, text, 'utf8');
+      result.outputPath = outFile;
+    }
+
+    return result;
+  } catch (e) {
+    return fail(e.message);
+  }
+}
+
+/* ---------------------------------------------------------- */
+/*  Base64 → 图片                                             */
+/* ---------------------------------------------------------- */
+
+async function base64ToImage(input) {
+  try {
+    const Core = core('ImageBase64Core');
+    if (!Core) return fail('图片 ⇄ Base64 核心模块不可用');
+
+    const source = input.base64 != null && input.base64 !== ''
+      ? input.base64
+      : input.dataUrl != null
+        ? input.dataUrl
+        : input.text;
+
+    if (!source) return fail('缺少 base64 参数');
+
+    const res = Core.decodeImage(source);
+    if (!res.ok) return fail(res.error);
+
+    const outFile = input.outputPath
+      ? resolvePath(input.outputPath)
+      : defaultOutput(input.path || 'image.' + Core.extOf(res.mime), Core.extOf(res.mime));
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, Buffer.from(res.bytes));
+
+    return {
+      ok: true,
+      outputPath: outFile,
+      mime: res.mime,
+      format: Core.labelOf(res.mime),
+      bytes: res.size,
+      dataUrl: Core.toDataUrl(res.bytes, res.mime)
+    };
+  } catch (e) {
+    return fail(e.message);
+  }
+}
+
 module.exports = {
   imageCompress,
   imageConvert,
   imageGif,
-  imageWatermark
+  imageWatermark,
+  imageToBase64,
+  base64ToImage
 };

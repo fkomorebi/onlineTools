@@ -476,6 +476,46 @@ const TOOLS = [
       required: ['path', 'x', 'y', 'width', 'height']
     },
     handler: image.imageWatermark
+  },
+  {
+    name: 'image_to_base64',
+    title: '图片转 Base64',
+    description:
+      '读取图片文件并编码成 Base64 字符串。可以只返回纯 Base64，也可以返回完整的 Data URL' +
+      '（data:image/png;base64,...），或直接生成 CSS background / HTML <img> 片段。' +
+      '适合把图片内联进样式、HTML、JSON 或 Markdown。返回内容可能很长，' +
+      '如需落盘请传 outputPath。',
+    schema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: '图片文件路径' },
+        format: {
+          type: 'string',
+          enum: ['dataurl', 'base64', 'css', 'html'],
+          description: '输出形式，默认 dataurl（完整 Data URL）'
+        },
+        outputPath: { type: 'string', description: '把结果写入的文件路径，缺省只返回内容' }
+      },
+      required: ['path']
+    },
+    handler: image.imageToBase64
+  },
+  {
+    name: 'base64_to_image',
+    title: 'Base64 转图片',
+    description:
+      '把 Base64 字符串或 Data URL 解码回图片文件，自动识别 PNG / JPEG / GIF / WebP / BMP / AVIF / SVG 等类型' +
+      '并推断文件扩展名。输入可以是完整 Data URL，也可以是不带前缀的纯 Base64；' +
+      '中间的换行与空格会被自动忽略。',
+    schema: {
+      type: 'object',
+      properties: {
+        base64: { type: 'string', description: 'Base64 字符串或完整 Data URL' },
+        outputPath: { type: 'string', description: '输出图片路径，缺省写到临时目录' }
+      },
+      required: ['base64']
+    },
+    handler: image.base64ToImage
   }
 ];
 

@@ -30,6 +30,7 @@ const CORE_MODULES = [
   'password-core.js', // PasswordCore：密码生成 / 熵 / 弱口令
   'gif-core.js',    // GifCore：GIF89a 编码器
   'watermark-core.js', // WatermarkCore：去水印补片算法
+  'image-base64-core.js', // ImageBase64Core：图片 ⇄ Base64
   'image-core.js',  // ImageCore：依赖 canvas，Node 下不可用
   'audio-core.js'   // AudioCore：依赖 AudioContext，Node 下不可用
 ];

@@ -162,6 +162,8 @@ const scripts = [
   'assets/js/json.js',
   'assets/js/image-core.js',
   'assets/js/image.js',
+  'assets/js/image-base64-core.js',
+  'assets/js/image-base64.js',
   'assets/js/convert.js',
   'assets/js/gif-core.js',
   'assets/js/gif.js',
@@ -238,6 +240,7 @@ const statusText = (sel) => {
     && !!window.EncodeTool && !!window.EncodeCore
     && !!window.RegexTool && !!window.RegexCore
     && !!window.WatermarkTool && !!window.WatermarkCore
+    && !!window.ImageBase64Tool && !!window.ImageBase64Core
     && !!window.CommandPalette
     && !!window.HomePage && !!window.AboutPage && !!window.U);
 
@@ -465,6 +468,115 @@ const statusText = (sel) => {
   click(btn('开始转换'));
   await sleep(500);
   check('WebP 目标转换完成', statusText().includes('✓ 完成'), statusText());
+
+  /* ================= 图片 ⇄ Base64 ================= */
+  console.log('\n=== 图片 ⇄ Base64 ===');
+
+  const B64 = window.ImageBase64Core;
+  check('图片 Base64 核心已挂载', !!B64);
+
+  // --- 核心逻辑 ---
+  const enc = B64.encodeImage(new Uint8Array(pngBytes));
+  check('核心编码成功', enc.ok, enc.error);
+  check('核心识别 PNG 类型', enc.mime === 'image/png', enc.mime);
+  check('核心输出 Data URL 前缀',
+    enc.dataUrl.startsWith('data:image/png;base64,'), enc.dataUrl.slice(0, 30));
+
+  const dec = B64.decodeImage(enc.dataUrl);
+  check('核心解码 Data URL 成功', dec.ok, dec.error);
+  check('核心解码后字节一致',
+    dec.bytes.length === pngBytes.length
+    && Buffer.compare(Buffer.from(dec.bytes), pngBytes) === 0,
+    'len=' + (dec.bytes ? dec.bytes.length : 'n/a'));
+
+  const decBare = B64.decodeImage(enc.base64);
+  check('核心可解码纯 Base64', decBare.ok && decBare.mime === 'image/png', decBare.error);
+
+  check('核心拒绝非法输入', B64.decodeImage('!!!not-base64!!!').ok === false);
+  check('核心拒绝空内容', B64.decodeImage('   ').ok === false);
+  check('核心识别 GIF 魔数',
+    B64.sniffMime(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])) === 'image/gif',
+    B64.sniffMime(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])));
+  check('核心识别 JPEG 魔数',
+    B64.sniffMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])) === 'image/jpeg');
+  check('核心扩展名映射', B64.extOf('image/jpeg') === 'jpg' && B64.extOf('image/webp') === 'webp');
+  check('核心类型标签映射', B64.labelOf('image/png') === 'PNG');
+
+  // --- 页面 ---
+  window.location.hash = '#/image-base64';
+  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  await sleep(50);
+  check('图片 Base64 页已渲染', !!$('#b64-drop') && !!$('#b64-tabs'));
+  check('页面有两个标签页', $$('#b64-tabs .tab').length === 2, String($$('#b64-tabs .tab').length));
+
+  // 切到 Base64 → 图片
+  click($$('#b64-tabs .tab')[1]);
+  await sleep(30);
+  check('切换到 Base64→图片标签', $('#b64-panel-from').style.display !== 'none');
+  check('隐藏图片→Base64面板', $('#b64-panel-to').style.display === 'none');
+
+  // 解码
+  setVal($('#b64-input'), enc.dataUrl);
+  click(btn('解码为图片'));
+  await sleep(100);
+  check('解码成功提示', statusText().includes('✓ 解码成功'), statusText());
+  check('解码后显示预览卡片', $('#b64-preview-card').style.display !== 'none');
+  check('预览图片 src 为 Data URL',
+    ($('#b64-preview-img').getAttribute('src') || '').startsWith('data:image/png;base64,'));
+  check('预览统计含类型与体积', $('#b64-preview-stats').textContent.includes('PNG'));
+
+  // 非法输入
+  setVal($('#b64-input'), '这不是 base64 !!!');
+  click(btn('解码为图片'));
+  await sleep(50);
+  check('非法 Base64 给出错误提示', statusText().includes('✗'), statusText());
+
+  // 空输入
+  setVal($('#b64-input'), '');
+  click(btn('解码为图片'));
+  await sleep(50);
+  check('空输入给出错误提示', statusText().includes('请先粘贴'), statusText());
+
+  // 载入示例
+  click(btn('载入示例'));
+  await sleep(30);
+  check('载入示例后有内容', $('#b64-input').value.includes('data:image/png;base64,'));
+  click(btn('解码为图片'));
+  await sleep(80);
+  check('示例可成功解码', statusText().includes('✓ 解码成功'), statusText());
+
+  // 切回图片 → Base64
+  click($$('#b64-tabs .tab')[0]);
+  await sleep(30);
+  check('切回图片→Base64标签', $('#b64-panel-to').style.display !== 'none');
+
+  // 添加图片
+  const b64Files = [
+    new File([pngBytes], 'shot.png', { type: 'image/png' }),
+    new File([pngBytes], 'photo.jpg', { type: 'image/jpeg' })
+  ];
+  attachFiles($('#b64-file'), b64Files);
+  await sleep(60);
+  check('添加 2 张图片', $$('#b64-list .file-item').length === 2, String($$('#b64-list .file-item').length));
+  check('添加后有成功提示', statusText().includes('已添加'), statusText());
+  check('列表卡片显示', $('#b64-list-card').style.display !== 'none');
+
+  // 转换
+  click(btn('转换为 Base64'));
+  await sleep(500);
+  check('转换完成提示', statusText().includes('✓ 完成'), statusText());
+  check('统计含 Base64 长度', $('#b64-stats').textContent.includes('Base64'));
+
+  // 切换输出格式为纯 Base64
+  $('#b64-format').value = 'base64';
+  click(btn('转换为 Base64'));
+  await sleep(400);
+  check('切换纯 Base64 后仍完成', statusText().includes('✓ 完成'), statusText());
+
+  // 清空
+  click(btn('清空列表'));
+  check('清空列表', $$('#b64-list .file-item').length === 0);
+  check('清空后隐藏列表卡片', $('#b64-list-card').style.display === 'none');
 
   /* ================= GIF 编码核心 ================= */
   console.log('\n=== GIF 编码核心 ===');
@@ -1148,7 +1260,7 @@ const statusText = (sel) => {
   window.location.hash = '#/';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
   await sleep(50);
-  check('首页 14 个工具卡片', $$('.tool-card').length === 14, String($$('.tool-card').length));
+  check('首页 15 个工具卡片', $$('.tool-card').length === 15, String($$('.tool-card').length));
   check('首页功能介绍区块', $$('.feature').length === 4);
   check('首页导航不高亮任何项', $$('.nav a.active').length === 0);
   check('首页含快捷键说明', $$('.kbd-row').length >= 2, String($$('.kbd-row').length));
@@ -1168,7 +1280,7 @@ const statusText = (sel) => {
   check('更多按钮标记展开状态', $('#navMore').getAttribute('aria-expanded') === 'true');
   check('更多菜单含分类标题', $$('#navMoreMenu .nav-menu-title').length === 5,
     String($$('#navMoreMenu .nav-menu-title').length));
-  check('更多菜单列出全部工具', $$('#navMoreMenu .nav-menu-item').length === 10,
+  check('更多菜单列出全部工具', $$('#navMoreMenu .nav-menu-item').length === 11,
     String($$('#navMoreMenu .nav-menu-item').length));
   check('更多菜单含「查看全部工具」入口', !!$('.nav-menu-all'));
 
@@ -1202,7 +1314,7 @@ const statusText = (sel) => {
   check('分类按钮带 data-cat', !!imageCatBtn);
   imageCatBtn.click();
   await sleep(50);
-  check('按分类筛选图片工具', $$('.tool-card').length === 4, String($$('.tool-card').length));
+  check('按分类筛选图片工具', $$('.tool-card').length === 5, String($$('.tool-card').length));
   check('筛选后仅剩图片工具',
     $$('.tool-card').every(c => c.querySelector('.tool-card-cat').textContent === '图片处理'));
   check('分类筛选后按钮高亮', imageCatBtn.classList.contains('active'));
@@ -1233,10 +1345,10 @@ const statusText = (sel) => {
   searchInput.value = '';
   searchInput.dispatchEvent(new window.Event('input'));
   await sleep(200);
-  check('清空搜索恢复全部工具', $$('.tool-card').length === 14, String($$('.tool-card').length));
+  check('清空搜索恢复全部工具', $$('.tool-card').length === 15, String($$('.tool-card').length));
 
   // 工具注册表
-  check('工具注册表有 14 个工具', window.ToolRegistry.tools.length === 14);
+  check('工具注册表有 15 个工具', window.ToolRegistry.tools.length === 15);
   check('注册表分类可分组', window.ToolRegistry.grouped(window.ToolRegistry.tools).length === 5);
   check('注册表搜索命中关键词',
     window.ToolRegistry.search('时间戳').some(t => t.route === '#/datetime'));
@@ -1260,7 +1372,7 @@ const statusText = (sel) => {
   window.location.hash = '#/nonexistent';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
   await sleep(50);
-  check('未知路由回退首页', $$('.tool-card').length === 14, String($$('.tool-card').length));
+  check('未知路由回退首页', $$('.tool-card').length === 15, String($$('.tool-card').length));
 
   window.location.hash = '#/diff';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
@@ -1910,7 +2022,7 @@ const statusText = (sel) => {
   await sleep(20);
   check('Esc 关闭命令面板', window.CommandPalette.isOpen() === false);
 
-  check('命令面板工具清单包含 15 项', window.CommandPalette.tools.length === 15,
+  check('命令面板工具清单包含 16 项', window.CommandPalette.tools.length === 16,
     String(window.CommandPalette.tools.length));
 
   /* ================= 汇总 ================= */

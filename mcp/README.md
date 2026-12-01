@@ -50,7 +50,7 @@ npm run mcp:inspect -- datetime_convert '{"time":"1763960700","timezone":"Asia/S
 
 ---
 
-## 🔧 工具清单（23 个）
+## 🔧 工具清单（25 个）
 
 ### 文本与数据
 
@@ -94,6 +94,8 @@ npm run mcp:inspect -- datetime_convert '{"time":"1763960700","timezone":"Asia/S
 | `image_compress` | 按质量或目标体积压缩（二分搜索调质） |
 | `image_gif` | 多张图片合成动画 GIF（自研 GIF89a 编码器） |
 | `image_watermark` | 框选区域去水印（自动补片 / 边界扩散 / 模糊 / 中位数 / 手动补片） |
+| `image_to_base64` | 图片 → Base64 / Data URL / CSS / HTML 片段 |
+| `base64_to_image` | Base64 / Data URL → 图片文件（按文件头识别类型） |
 
 ---
 
@@ -103,7 +105,7 @@ npm run mcp:inspect -- datetime_convert '{"time":"1763960700","timezone":"Asia/S
 mcp/
 ├── server.js           MCP 服务器入口（stdio 传输 + 工具调度）
 ├── core-loader.js      把浏览器的 *-core.js 加载进 Node
-├── tools-registry.js   23 个工具的声明式定义（名称 / 说明 / JSON Schema）
+├── tools-registry.js   25 个工具的声明式定义（名称 / 说明 / JSON Schema）
 ├── tools-text.js       文本与数据类工具实现
 ├── tools-image.js      图片类工具实现（sharp + GifCore）
 └── inspect.js          命令行速查 / 调试台
@@ -133,6 +135,7 @@ if (typeof globalThis.window === 'undefined') {
 | JSON / CSV / 编码 / URL / 时间 / 差异 / 正则 / 颜色 / 密码 | `*-core.js` | **同一份** `*-core.js` |
 | GIF 合成 | `gif-core.js` | **同一份** `gif-core.js` |
 | 去水印 | `watermark-core.js` | **同一份** `watermark-core.js` |
+| 图片 ⇄ Base64 | `image-base64-core.js` | **同一份** `image-base64-core.js` |
 | 图片编解码 | Canvas + `createImageBitmap` | `sharp`（服务端原生） |
 | 音频 | Web Audio + ffmpeg.wasm | 未提供（需要 WASM 运行时，收益有限） |
 
@@ -147,7 +150,7 @@ if (typeof globalThis.window === 'undefined') {
 npm run test:mcp
 ```
 
-41 项断言，走的是**真实的 MCP 协议链路**：用 SDK 的 `Client` 与 `Server`
+51 项断言，走的是**真实的 MCP 协议链路**：用 SDK 的 `Client` 与 `Server`
 通过内存传输完成握手，再逐个调用工具 —— 不是直接调函数。
 图片类工具用 `sharp` 生成真实的 120×90 PNG 输入，校验输出字节。
 

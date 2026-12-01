@@ -89,6 +89,8 @@ python -m http.server 8080</code></pre>
         <li><code>assets/js/json.js</code> —— JSON 工具</li>
         <li><code>assets/js/image-core.js</code> —— 图片处理核心</li>
         <li><code>assets/js/image.js</code> —— 图片压缩</li>
+        <li><code>assets/js/image-base64-core.js</code> —— 图片 ⇄ Base64 核心</li>
+        <li><code>assets/js/image-base64.js</code> —— 图片 ⇄ Base64</li>
         <li><code>assets/js/convert.js</code> —— 格式转换</li>
         <li><code>assets/js/gif-core.js</code> —— GIF89a 编码核心</li>
         <li><code>assets/js/gif.js</code> —— GIF 制作</li>

@@ -61,6 +61,11 @@
       keywords: '去水印 水印 修补 补片 修复 像素'
     },
     {
+      icon: '🔡', route: '#/image-base64', title: '图片 ⇄ Base64', category: 'image',
+      desc: '图片转 Base64 / Data URL 字符串，或把 Base64 还原成图片文件，本地处理不上传。',
+      keywords: 'base64 dataurl 图片 转 base64 还原 图片 转字符串 内联 图片'
+    },
+    {
       icon: '🕒', route: '#/datetime', title: '时间格式化', category: 'dev',
       desc: '时间转 UTC、ISO 8601、RFC、Unix 时间戳，多时区对照与自定义格式串。',
       keywords: '时间 日期 时区 utc iso unix 时间戳 格式化'

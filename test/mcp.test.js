@@ -256,6 +256,33 @@ async function call(client, name, args) {
   r = await call(client2, 'image_compress', { path: path.join(tmp, 'missing.png') });
   check('图片工具对不存在的文件报错', r.res.isError === true, r.text.slice(0, 60));
 
+  r = await call(client2, 'image_to_base64', { path: src });
+  check('image_to_base64 编码成功',
+    r.data && r.data.ok && r.data.mime === 'image/png' && r.data.base64Length > 0,
+    r.data && r.data.base64Length + ' chars');
+  check('image_to_base64 返回 Data URL',
+    r.data && r.data.ok && r.data.dataUrl.startsWith('data:image/png;base64,'),
+    r.data && String(r.data.dataUrl).slice(0, 30));
+
+  r = await call(client2, 'image_to_base64', { path: src, format: 'base64' });
+  check('image_to_base64 可只返回纯 Base64',
+    r.data && r.data.ok && !r.data.text.startsWith('data:')
+    && /^[A-Za-z0-9+/]+={0,2}$/.test(r.data.text),
+    r.data && String(r.data.text).slice(0, 24));
+
+  r = await call(client2, 'base64_to_image', {
+    base64: r.data.dataUrl, outputPath: path.join(tmp, 'decoded.png')
+  });
+  check('base64_to_image 解码成功',
+    r.data && r.data.ok && r.data.mime === 'image/png' && fs.existsSync(r.data.outputPath),
+    r.data && r.data.outputPath);
+  check('base64_to_image 输出与原图一致',
+    r.data && r.data.ok && fs.readFileSync(r.data.outputPath).equals(fs.readFileSync(src)),
+    r.data && r.data.bytes + ' bytes');
+
+  r = await call(client2, 'base64_to_image', { base64: '这不是 base64 !!!' });
+  check('base64_to_image 对非法输入报错', r.res.isError === true, r.text.slice(0, 60));
+
   await client2.close();
   await server2.close();
   fs.rmSync(tmp, { recursive: true, force: true });
