@@ -32,7 +32,12 @@ const CORE_MODULES = [
   'watermark-core.js', // WatermarkCore：去水印补片算法
   'image-base64-core.js', // ImageBase64Core：图片 ⇄ Base64
   'image-core.js',  // ImageCore：依赖 canvas，Node 下不可用
-  'audio-core.js'   // AudioCore：依赖 AudioContext，Node 下不可用
+  'audio-core.js',  // AudioCore：依赖 AudioContext，Node 下不可用
+  'zip-core.js',    // ZipCore：ZIP 解包 + DEFLATE 解压 + XML 解析
+  'docx-core.js',   // DocxCore：Word 文档解析
+  'xlsx-core.js',   // XlsxCore：Excel 表格解析
+  'pptx-core.js',   // PptxCore：PowerPoint 演示解析
+  'office-core.js', // OfficeCore：Office 文档渲染与打印（依赖上面四个）
 ];
 
 let loaded = null;

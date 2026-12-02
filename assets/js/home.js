@@ -16,7 +16,7 @@
   let filterTimer = null;
 
   /** 常用工具：首页顶部快捷入口 */
-  const QUICK = ['#/json', '#/image', '#/convert', '#/datetime', '#/diff', '#/regex'];
+  const QUICK = ['#/json', '#/image', '#/office-doc', '#/datetime', '#/diff', '#/regex'];
 
   function toolByRoute(route) {
     return registry.tools.filter(function (t) { return t.route === route; })[0];
@@ -179,7 +179,7 @@
     const hero = el('div', { class: 'hero' });
     hero.appendChild(el('h1', { text: '🧰 干净的在线工具箱' }));
     hero.appendChild(el('p', {
-      text: '15 个常用工具，全部在浏览器里跑完 —— 没有广告、没有弹窗、没有追踪，文件不会上传到任何服务器。'
+      text: '16 个常用工具，全部在浏览器里跑完 —— 没有广告、没有弹窗、没有追踪，文件不会上传到任何服务器。'
     }));
 
     // 搜索框

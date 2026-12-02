@@ -13,7 +13,7 @@
 首页不只是把工具堆成一列，而是提供三种找工具的方式：
 
 - **搜索框**：输入关键字即时过滤，支持工具名、描述、关键词与分类名（命中后自动切回「全部」，保证搜索覆盖所有工具）
-- **分类筛选**：15 个工具按 **文本与数据 / 图片处理 / 音视频 / 开发调试 / 设计与安全** 五类分组，每个分类按钮带工具数量
+- **分类筛选**：16 个工具按 **文本与数据 / 图片处理 / 音视频 / 开发调试 / 设计与安全** 五类分组，每个分类按钮带工具数量
 - **常用入口**：顶部一行快捷 chip，直达高频工具（JSON、图片压缩、格式转换、时间格式化、文本对比、正则）
 
 工具清单集中在 `assets/js/tools.js` 一处维护，首页分组、搜索和命令面板共用同一份数据，不会出现"首页有但命令面板搜不到"的情况。
@@ -46,6 +46,7 @@
 | 🧽 [图片去水印](index.html#/watermark) | 框选水印区域后自动补片重建（多分辨率 patch match），可自动检测候选区域 |
 | 🔡 [图片 ⇄ Base64](index.html#/image-base64) | 图片转 Base64 / Data URL / CSS / HTML 片段，或把 Base64 还原成图片，类型自动识别 |
 | 🎵 [音频格式转换](index.html#/audio) | MP3 / WAV / OGG / FLAC / AAC 互转，可重采样、改单双声道；WAV / FLAC 由自研编码器写出，MP3 / AAC 由按需加载的 ffmpeg.wasm 引擎完成 |
+| 📄 [Office 转 PDF](index.html#/office-doc) | Word / Excel / PowerPoint 转 PDF，保留标题层级、表格、列表、配色与中文；导出后文字可选可搜索，全程本地解析 |
 
 ### JSON 格式化
 
@@ -230,6 +231,28 @@
 > 如果你直接调用转换接口而没有先点击页面，录音可能得到空音频 —— 页面上的「开始转换」按钮
 > 本身就是一次用户手势，会自动解锁，无需额外操作。
 
+### 📄 Office 转 PDF
+
+把 Word / Excel / PowerPoint 导出成 PDF —— **文件不会上传到任何服务器**。
+
+> 浏览器原生只能打印网页，没法直接读 `.docx`。所以这里从零实现了
+> 一条完整链路：**自研 ZIP 解包 + DEFLATE 解压 + XML 解析 → 还原文档结构 → 排版成 HTML → 浏览器原生打印成 PDF**。
+
+- **支持格式**：`.docx` / `.xlsx` / `.pptx`（以及 `.docm` / `.xlsm` / `.pptm`）
+- **Word**：标题层级、段落对齐、缩进、加粗 / 斜体 / 下划线 / 删除线、上下标、文字颜色与高亮、字号字体、有序 / 无序列表（自动编号）、表格（合并单元格、边框、底色）、内嵌图片
+- **Excel**：多工作表、工作表名、表头行、列宽行高、合并单元格、单元格对齐、数字格式（日期 / 百分比 / 千分位 / 货币 / 负数括号）
+- **PowerPoint**：逐页排版、标题与正文占位符、文本框、项目符号列表、图片、形状填充与描边；继承版式与母版的几何位置
+- **PDF 是「矢量文本」**：导出后文字可以选中、可以搜索、可以复制，不是截图 —— 中日韩文字也不会乱码
+- **页面设置**：Word 按文档自身的纸张尺寸与页边距；Excel 横向；PowerPoint 按幻灯片宽高比自动选横向 / 纵向
+- **预览 + 导出**：先在页面内预览排版效果，确认无误再点「导出 PDF」
+
+> **为什么不用 jsPDF / html2canvas？**
+> jsPDF 内置的 14 种标准字体只覆盖 ASCII，中文必须额外嵌入几 MB 的字体文件；
+> html2canvas 走的是位图截图，导出的 PDF 是图片，文字既不能选也不能搜。
+> 浏览器原生打印天然输出矢量文本，零依赖、零体积，中文交给系统字体即可。
+>
+> **提示**：旧版二进制格式（`.doc` / `.xls` / `.ppt`）暂不支持，请先在 Office 或 WPS / LibreOffice 里另存为新版格式。
+
 ### ⌨️ 命令面板
 
 按 `Ctrl` / `⌘` + `K` 打开，快速跳转到任意工具。
@@ -306,11 +329,12 @@ npm test           # 全部测试
 
 | 命令 | 说明 |
 |------|------|
-| `npm run test:dom` | 499 项 DOM 集成测试 —— 在 jsdom 中加载真实页面并驱动真实代码 |
+| `npm run test:dom` | 518 项 DOM 集成测试 —— 在 jsdom 中加载真实页面并驱动真实代码 |
 | `npm run test:encode` | 18 项真实编解码测试 —— 用 sharp 生成/校验真实 PNG/WebP/JPEG 字节 |
 | `npm run test:gif` | 47 项 GIF 编码测试 —— 用 sharp（libgif）校验自研 GIF89a 编码器输出的真实字节 |
 | `npm run test:audio` | 55 项音频核心字节级测试 —— 自研 WAV / FLAC 编码器输出真实字节校验 |
-| `npm run test:mcp` | 51 项 MCP 协议测试 —— 真实 Client↔Server 握手后逐个调用 25 个工具 |
+| `npm run test:office` | 53 项 Office 转 PDF 测试 —— ZIP / DEFLATE / XML 解码与三种文档的解析、排版、渲染、MCP 接口 |
+| `npm run test:mcp` | 51 项 MCP 协议测试 —— 真实 Client↔Server 握手后逐个调用 27 个工具 |
 | `npm run test:browser` | 71 项真实浏览器测试 —— 需要先启动无头 Edge（见下） |
 | `npm run test:actions` | 校验 workflow 用到的 GitHub Action 均不依赖 Node.js 20，并检查 build/deploy 是否拆成了两个 job |
 | `npm run shots` | 截图各页面到 `test/shots/` |
@@ -332,8 +356,8 @@ npm run test:browser
 
 ## 🤖 MCP 服务器（让 AI 直接调用）
 
-本站同时是一个 **MCP（Model Context Protocol）服务器** —— 25 个工具可以直接被 AI 调用，
-不用 AI 自己再写一遍 Base64 编码、CSV 解析、GIF 编码、时区换算。
+本站同时是一个 **MCP（Model Context Protocol）服务器** —— 27 个工具可以直接被 AI 调用，
+不用 AI 自己再写一遍 Base64 编码、CSV 解析、GIF 编码、时区换算、Office 文档解析。
 
 **核心逻辑零复制**：MCP 服务器直接加载网站自己的 `assets/js/*-core.js`，
 网站改了 AI 拿到的行为同步就变。
@@ -369,6 +393,7 @@ npm run mcp        # 启动 stdio 服务器
 | `password_generate` / `password_check` | 密码生成与弱口令检测 |
 | `image_convert` / `image_compress` / `image_gif` / `image_watermark` | 图片转换、压缩、GIF 合成、去水印 |
 | `image_to_base64` / `base64_to_image` | 图片 ⇄ Base64 / Data URL 互转 |
+| `office_inspect` / `office_to_html` | 读取 Word / Excel / PowerPoint 内容摘要，或渲染成可打印 HTML |
 
 不接客户端也能直接试：
 
@@ -422,6 +447,12 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
 │       ├── audio-core.js         音频转换核心（解码 / 重采样 / WAV / FLAC 编码 / 能力判定）
 │       ├── audio-ffmpeg.js       ffmpeg.wasm 封装（按需加载内核 / MP3 / AAC 编码）
 │       ├── audio.js              音频格式转换工具
+│       ├── zip-core.js           ZIP 解包核心（中央目录 / DEFLATE 解压 / gzip）
+│       ├── docx-core.js          Word 解析核心（样式 / 编号 / 表格 / 图片）
+│       ├── xlsx-core.js          Excel 解析核心（共享字符串 / 工作表 / 数字格式）
+│       ├── pptx-core.js          PowerPoint 解析核心（形状 / 占位符 / 版式与母版继承）
+│       ├── office-core.js        Office 统一调度与 HTML 排版渲染
+│       ├── office-doc.js         Office 转 PDF 工具页面
 │       ├── palette.js            Ctrl+K 命令面板
 │       └── app.js                哈希路由与启动
 ├── vendor/
@@ -429,9 +460,10 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
 ├── mcp/                         MCP 服务器（让 AI 直接调用本站工具）
 │   ├── server.js                MCP 服务器入口（stdio 传输 + 工具调度）
 │   ├── core-loader.js           把浏览器的 *-core.js 加载进 Node（零复制核心逻辑）
-│   ├── tools-registry.js        25 个工具的声明式定义（名称 / 说明 / JSON Schema）
+│   ├── tools-registry.js        27 个工具的声明式定义（名称 / 说明 / JSON Schema）
 │   ├── tools-text.js            文本与数据类工具实现
 │   ├── tools-image.js           图片类工具实现（sharp + GifCore）
+│   ├── tools-office.js          Office 类工具实现（Word / Excel / PowerPoint 解析与渲染）
 │   ├── inspect.js               命令行速查 / 调试台
 │   └── README.md                MCP 接入说明
 └── test/
@@ -440,6 +472,7 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
     ├── gif-encode.test.js        GIF 编码字节测试（sharp 校验 GIF89a 输出）
     ├── gif-flow.test.js          GIF 页面端到端流程测试（jsdom + sharp）
     ├── audio.test.js             音频核心字节级测试（WAV / FLAC / 能力判定）
+    ├── office.test.js            Office 转 PDF 测试（ZIP / DEFLATE / XML / 三种文档解析与渲染）
     ├── mcp.test.js               MCP 协议级测试（真实 Client↔Server 握手 + 逐工具调用）
     ├── browser-audio.js          浏览器音频转换验证（WAV / FLAC / WebM）
     ├── browser-audio-ffmpeg.js   浏览器 ffmpeg 引擎验证（MP3 / AAC / OGG）
@@ -464,6 +497,8 @@ npm run mcp:inspect -- color_convert '{"color":"#ff8800"}'
 - 去水印的图片由 `FileReader` 读入 `Canvas`，像素运算在本地完成，导出后才产生文件。
 - 图片 ⇄ Base64 用 `FileReader` 读取原始字节，在内存里做 Base64 编解码，不经过任何网络请求。
 - 音频由浏览器的 Web Audio API 在本地解码，WAV / FLAC 由自研编码器写出，OGG / WebM 借助 `MediaRecorder` 重编码，MP3 / AAC 由浏览器内的 `ffmpeg.wasm` 引擎编码 —— 音频不上传。
+- Office 文档由 `FileReader` 读成字节，在内存里自研 ZIP 解包 + DEFLATE 解压 + XML 解析后排版成 HTML，PDF 由浏览器本地打印生成 —— 文档不上传。
+- Office 文档由 `FileReader` 读成字节，在内存里自研 ZIP 解包 + DEFLATE 解压 + XML 解析后排版成 HTML，PDF 由浏览器本地打印生成 —— 文档不上传。
 - 无后端、无数据库、无分析事件、不写 `cookie` 或 `localStorage`。
 - 唯一的网络请求是加载页面本身的静态文件。
 

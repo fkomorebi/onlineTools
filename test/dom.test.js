@@ -179,6 +179,12 @@ const scripts = [
   'assets/js/url.js',
   'assets/js/csv-core.js',
   'assets/js/csv.js',
+  'assets/js/zip-core.js',
+  'assets/js/docx-core.js',
+  'assets/js/xlsx-core.js',
+  'assets/js/pptx-core.js',
+  'assets/js/office-core.js',
+  'assets/js/office-doc.js',
   'assets/js/encode-core.js',
   'assets/js/encode.js',
   'assets/js/regex-core.js',
@@ -241,6 +247,8 @@ const statusText = (sel) => {
     && !!window.RegexTool && !!window.RegexCore
     && !!window.WatermarkTool && !!window.WatermarkCore
     && !!window.ImageBase64Tool && !!window.ImageBase64Core
+    && !!window.OfficeDocTool && !!window.OfficeCore
+    && !!window.ZipCore && !!window.DocxCore && !!window.XlsxCore && !!window.PptxCore
     && !!window.CommandPalette
     && !!window.HomePage && !!window.AboutPage && !!window.U);
 
@@ -1260,7 +1268,7 @@ const statusText = (sel) => {
   window.location.hash = '#/';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
   await sleep(50);
-  check('首页 15 个工具卡片', $$('.tool-card').length === 15, String($$('.tool-card').length));
+  check('首页 16 个工具卡片', $$('.tool-card').length === 16, String($$('.tool-card').length));
   check('首页功能介绍区块', $$('.feature').length === 4);
   check('首页导航不高亮任何项', $$('.nav a.active').length === 0);
   check('首页含快捷键说明', $$('.kbd-row').length >= 2, String($$('.kbd-row').length));
@@ -1280,7 +1288,7 @@ const statusText = (sel) => {
   check('更多按钮标记展开状态', $('#navMore').getAttribute('aria-expanded') === 'true');
   check('更多菜单含分类标题', $$('#navMoreMenu .nav-menu-title').length === 5,
     String($$('#navMoreMenu .nav-menu-title').length));
-  check('更多菜单列出全部工具', $$('#navMoreMenu .nav-menu-item').length === 11,
+  check('更多菜单列出全部工具', $$('#navMoreMenu .nav-menu-item').length === 12,
     String($$('#navMoreMenu .nav-menu-item').length));
   check('更多菜单含「查看全部工具」入口', !!$('.nav-menu-all'));
 
@@ -1345,10 +1353,10 @@ const statusText = (sel) => {
   searchInput.value = '';
   searchInput.dispatchEvent(new window.Event('input'));
   await sleep(200);
-  check('清空搜索恢复全部工具', $$('.tool-card').length === 15, String($$('.tool-card').length));
+  check('清空搜索恢复全部工具', $$('.tool-card').length === 16, String($$('.tool-card').length));
 
   // 工具注册表
-  check('工具注册表有 15 个工具', window.ToolRegistry.tools.length === 15);
+  check('工具注册表有 16 个工具', window.ToolRegistry.tools.length === 16);
   check('注册表分类可分组', window.ToolRegistry.grouped(window.ToolRegistry.tools).length === 5);
   check('注册表搜索命中关键词',
     window.ToolRegistry.search('时间戳').some(t => t.route === '#/datetime'));
@@ -1372,7 +1380,7 @@ const statusText = (sel) => {
   window.location.hash = '#/nonexistent';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
   await sleep(50);
-  check('未知路由回退首页', $$('.tool-card').length === 15, String($$('.tool-card').length));
+  check('未知路由回退首页', $$('.tool-card').length === 16, String($$('.tool-card').length));
 
   window.location.hash = '#/diff';
   window.dispatchEvent(new window.HashChangeEvent('hashchange'));
@@ -1391,6 +1399,87 @@ const statusText = (sel) => {
   await sleep(50);
   check('导航高亮颜色工具（下拉菜单内）',
     $('.nav-menu-item[href="#/color"]').classList.contains('active'));
+
+  /* ================= Office 文档转 PDF ================= */
+  console.log('\n=== Office 文档转 PDF ===');
+
+  window.location.hash = '#/office-doc';
+  window.dispatchEvent(new window.HashChangeEvent('hashchange'));
+  await sleep(50);
+
+  check('Office 页已渲染', !!$('#of-export-btn') && !!$('#of-frame'));
+  check('Office 页有拖放区', !!$('.dropzone'));
+  check('Office 页导出按钮初始禁用',
+    $('#of-export-btn').hasAttribute('disabled'));
+  check('Office 页预览卡片初始隐藏',
+    $('#of-preview-card').style.display === 'none', $('#of-preview-card').style.display);
+  check('Office 页含导出说明', $('#app').textContent.includes('另存为 PDF'));
+  check('Office 页说明旧版 .doc 需另存',
+    $('#app').textContent.includes('.docx / .xlsx / .pptx'));
+
+  // 选入一个真实 DOCX
+  const docxBytes = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'sample.docx'));
+  const docxFile = new window.File([docxBytes], 'sample.docx', {
+    type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  });
+  const officeFileInput = $('input[type="file"]');
+  Object.defineProperty(officeFileInput, 'files', { value: [docxFile], configurable: true, writable: true });
+  officeFileInput.dispatchEvent(new window.Event('change'));
+  await sleep(200);
+
+  check('选入 DOCX 后预览卡片显示',
+    $('#of-preview-card').style.display !== 'none', $('#of-preview-card').style.display);
+  check('选入 DOCX 后导出按钮可用',
+    !$('#of-export-btn').hasAttribute('disabled'));
+  check('选入 DOCX 后状态为成功',
+    statusText().includes('解析完成'), statusText());
+  check('Office 预览 iframe 已写入内容',
+    ($('#of-frame').getAttribute('srcdoc') || '').indexOf('测试文档标题') >= 0);
+  check('Office 统计显示文件名',
+    $('#of-summary').textContent.includes('sample.docx'), $('#of-summary').textContent.slice(0, 60));
+  check('Office 统计显示段落数',
+    $('#of-summary').textContent.includes('段落'), $('#of-summary').textContent.slice(0, 80));
+
+  // 选入 Excel
+  const xlsxBytes = fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'sample.xlsx'));
+  const xlsxFile = new window.File([xlsxBytes], 'sample.xlsx', {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  Object.defineProperty(officeFileInput, 'files', { value: [xlsxFile], configurable: true, writable: true });
+  officeFileInput.dispatchEvent(new window.Event('change'));
+  await sleep(200);
+
+  check('选入 XLSX 后预览正常',
+    $('#of-preview-card').style.display !== 'none' && statusText().includes('解析完成'),
+    statusText());
+  check('Office 统计显示工作表数',
+    $('#of-summary').textContent.includes('工作表'), $('#of-summary').textContent.slice(0, 80));
+
+  // 选入非法文件 → 报错
+  const badFile = new window.File([Buffer.from('not an office file')], 'bad.txt', {
+    type: 'text/plain'
+  });
+  Object.defineProperty(officeFileInput, 'files', { value: [badFile], configurable: true, writable: true });
+  officeFileInput.dispatchEvent(new window.Event('change'));
+  await sleep(200);
+
+  check('非法文件时状态为错误', statusText().includes('解析失败'), statusText());
+  check('非法文件时预览被关闭',
+    $('#of-preview-card').style.display === 'none', $('#of-preview-card').style.display);
+  check('非法文件时导出按钮禁用',
+    $('#of-export-btn').hasAttribute('disabled'));
+
+  // 关闭预览
+  const okFile = new window.File([docxBytes], 'sample.docx', { type: 'application/octet-stream' });
+  Object.defineProperty(officeFileInput, 'files', { value: [okFile], configurable: true, writable: true });
+  officeFileInput.dispatchEvent(new window.Event('change'));
+  await sleep(200);
+  click(btn('关闭预览'));
+  await sleep(30);
+  check('关闭预览后卡片隐藏',
+    $('#of-preview-card').style.display === 'none');
+  check('关闭预览后导出按钮禁用',
+    $('#of-export-btn').hasAttribute('disabled'));
 
   /* ================= URL / Query 解析 ================= */
   console.log('\n=== URL 与参数解析 ===');
@@ -2022,7 +2111,7 @@ const statusText = (sel) => {
   await sleep(20);
   check('Esc 关闭命令面板', window.CommandPalette.isOpen() === false);
 
-  check('命令面板工具清单包含 16 项', window.CommandPalette.tools.length === 16,
+  check('命令面板工具清单包含 17 项', window.CommandPalette.tools.length === 17,
     String(window.CommandPalette.tools.length));
 
   /* ================= 汇总 ================= */

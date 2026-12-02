@@ -106,6 +106,12 @@ python -m http.server 8080</code></pre>
         <li><code>assets/js/url.js</code> —— URL 解析</li>
         <li><code>assets/js/csv-core.js</code> —— CSV / JSON 转换核心</li>
         <li><code>assets/js/csv.js</code> —— CSV ⇄ JSON</li>
+        <li><code>assets/js/zip-core.js</code> —— ZIP 解包与 XML 解析核心</li>
+        <li><code>assets/js/docx-core.js</code> —— Word 文档解析核心</li>
+        <li><code>assets/js/xlsx-core.js</code> —— Excel 表格解析核心</li>
+        <li><code>assets/js/pptx-core.js</code> —— PowerPoint 解析核心</li>
+        <li><code>assets/js/office-core.js</code> —— Office 文档渲染与打印核心</li>
+        <li><code>assets/js/office-doc.js</code> —— Office 文档转 PDF</li>
         <li><code>assets/js/encode-core.js</code> —— 编码转换核心</li>
         <li><code>assets/js/encode.js</code> —— 编码转换</li>
         <li><code>assets/js/regex-core.js</code> —— 正则编译与解释核心</li>

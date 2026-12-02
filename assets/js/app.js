@@ -21,6 +21,7 @@
     '#/color': { page: () => global.ColorTool,  nav: '#/color' },
     '#/url': { page: () => global.UrlTool,      nav: '#/url' },
     '#/csv': { page: () => global.CsvTool,      nav: '#/csv' },
+    '#/office-doc': { page: () => global.OfficeDocTool, nav: '#/office-doc' },
     '#/encode': { page: () => global.EncodeTool, nav: '#/encode' },
     '#/regex': { page: () => global.RegexTool,   nav: '#/regex' },
     '#/watermark': { page: () => global.WatermarkTool, nav: '#/watermark' },

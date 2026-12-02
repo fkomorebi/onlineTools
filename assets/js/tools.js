@@ -31,6 +31,11 @@
       keywords: 'csv json 表格 转换 导出 数据'
     },
     {
+      icon: '📄', route: '#/office-doc', title: 'Office 转 PDF', category: 'text',
+      desc: 'Word / Excel / PowerPoint 转 PDF，保留排版与中文，导出后文字可选可搜索，本地处理。',
+      keywords: 'office pdf word excel ppt 文档 转换 导出 docx xlsx pptx 另存为'
+    },
+    {
       icon: '🔣', route: '#/encode', title: '编码转换', category: 'text',
       desc: 'Base64 / Base64URL / URL / Hex / HTML 实体互转，自动识别编码类型。',
       keywords: 'base64 url hex 编码 html 实体 urlencode 转义'

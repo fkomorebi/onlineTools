@@ -8,6 +8,7 @@
 
 const text = require('./tools-text');
 const image = require('./tools-image');
+const office = require('./tools-office');
 
 /**
  * 工具清单。
@@ -516,6 +517,47 @@ const TOOLS = [
       required: ['base64']
     },
     handler: image.base64ToImage
+  },
+
+  /* ---------------- Office ---------------- */
+  {
+    name: 'office_inspect',
+    title: '读取 Office 文档内容',
+    description:
+      '解析 Word(.docx) / Excel(.xlsx) / PowerPoint(.pptx) 文件，提取结构化内容：' +
+      'Word 返回段落数、表格数、图片数、标题与作者；' +
+      'Excel 返回各工作表的行列数；' +
+      'PowerPoint 返回每页幻灯片的形状数量与文字。' +
+      '需要查看或统计某个 Office 文档里有什么内容时使用。',
+    schema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Office 文档路径（.docx / .xlsx / .pptx）' }
+      },
+      required: ['path']
+    },
+    handler: office.officeInspect
+  },
+  {
+    name: 'office_to_html',
+    title: 'Office 文档转打印用 HTML',
+    description:
+      '把 Word / Excel / PowerPoint 渲染成排版完整、可直接打印的 HTML（含内联样式与 @page 页面设置，' +
+      '中文不乱码、图片内联）。用浏览器打开后「打印 → 另存为 PDF」即可得到矢量、文字可选可搜索的 PDF。' +
+      '需要把 Office 文档转 PDF、导出发送给别人看时使用。',
+    schema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Office 文档路径（.docx / .xlsx / .pptx）' },
+        outputPath: { type: 'string', description: '把 HTML 写入的文件路径，缺省只在返回值里给出' },
+        includeHtml: {
+          type: 'boolean',
+          description: '是否在返回值中带上完整 HTML，默认 true；内容较长时可设为 false 并配合 outputPath'
+        }
+      },
+      required: ['path']
+    },
+    handler: office.officeToHtml
   }
 ];
 

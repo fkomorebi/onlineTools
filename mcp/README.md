@@ -50,7 +50,7 @@ npm run mcp:inspect -- datetime_convert '{"time":"1763960700","timezone":"Asia/S
 
 ---
 
-## 🔧 工具清单（25 个）
+## 🔧 工具清单（27 个）
 
 ### 文本与数据
 
@@ -97,6 +97,13 @@ npm run mcp:inspect -- datetime_convert '{"time":"1763960700","timezone":"Asia/S
 | `image_to_base64` | 图片 → Base64 / Data URL / CSS / HTML 片段 |
 | `base64_to_image` | Base64 / Data URL → 图片文件（按文件头识别类型） |
 
+### Office 文档
+
+| 工具 | 说明 |
+|------|------|
+| `office_inspect` | 读取 `.docx` / `.xlsx` / `.pptx` 的内容摘要：Word 的标题 / 段落 / 表格 / 图片数，Excel 的工作表名与行列，PPT 的每页文本 |
+| `office_to_html` | 把 Office 文档排版成可打印 HTML（含 `@page` 页面设置），可返回 HTML 文本或写入文件 |
+
 ---
 
 ## 🧩 它是怎么工作的
@@ -105,9 +112,10 @@ npm run mcp:inspect -- datetime_convert '{"time":"1763960700","timezone":"Asia/S
 mcp/
 ├── server.js           MCP 服务器入口（stdio 传输 + 工具调度）
 ├── core-loader.js      把浏览器的 *-core.js 加载进 Node
-├── tools-registry.js   25 个工具的声明式定义（名称 / 说明 / JSON Schema）
+├── tools-registry.js   27 个工具的声明式定义（名称 / 说明 / JSON Schema）
 ├── tools-text.js       文本与数据类工具实现
 ├── tools-image.js      图片类工具实现（sharp + GifCore）
+├── tools-office.js     Office 类工具实现（Word / Excel / PowerPoint 解析与渲染）
 └── inspect.js          命令行速查 / 调试台
 ```
 
@@ -136,6 +144,7 @@ if (typeof globalThis.window === 'undefined') {
 | GIF 合成 | `gif-core.js` | **同一份** `gif-core.js` |
 | 去水印 | `watermark-core.js` | **同一份** `watermark-core.js` |
 | 图片 ⇄ Base64 | `image-base64-core.js` | **同一份** `image-base64-core.js` |
+| Office 解析与排版 | `office-core.js` + 4 个 `*-core.js` | **同一份**（纯字节解析，Node 可用） |
 | 图片编解码 | Canvas + `createImageBitmap` | `sharp`（服务端原生） |
 | 音频 | Web Audio + ffmpeg.wasm | 未提供（需要 WASM 运行时，收益有限） |
 
@@ -158,7 +167,7 @@ npm run test:mcp
 
 ## 📝 新增一个工具
 
-1. 在 `mcp/tools-text.js` 或 `mcp/tools-image.js` 里写实现函数，
+1. 在 `mcp/tools-text.js`、`mcp/tools-image.js` 或 `mcp/tools-office.js` 里写实现函数，
    返回 `{ ok: true, ... }` 或 `{ ok: false, error: '中文原因' }`。
 2. 在 `mcp/tools-registry.js` 里登记：名称、标题、给 AI 看的描述、JSON Schema。
 3. 在 `test/mcp.test.js` 里加断言。
